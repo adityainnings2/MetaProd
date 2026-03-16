@@ -1,0 +1,40 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:15
+    container_name: metabase-postgres
+    restart: unless-stopped
+    network_mode: "host"
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+    volumes:
+      - metabase-pg-data:/var/lib/postgresql/data
+
+  metabase:
+    image: chandu8686/techouts-oss:${METABASE_IMAGE_TAG}
+    container_name: metabase-app
+    restart: unless-stopped
+    network_mode: "host"
+
+    depends_on:
+      - db
+
+    environment:
+      MB_DB_TYPE: ${MB_DB_TYPE}
+      MB_DB_DBNAME: ${POSTGRES_DB}
+      MB_DB_HOST: ${MB_DB_HOST}
+      MB_DB_PORT: ${MB_DB_PORT}
+      MB_DB_USER: ${POSTGRES_USER}
+      MB_DB_PASS: ${POSTGRES_PASSWORD}
+
+    volumes:
+      - metabase-plugins:/plugins
+
+volumes:
+  metabase-pg-data:
+  metabase-plugins:
