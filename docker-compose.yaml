@@ -1,29 +1,33 @@
-version: "3.8"
+# Metabase + bundled PostgreSQL application database.
+# Postgres is published on loopback only, so it is never reachable off-box.
+# Use docker-compose.host.yaml instead if the labgen MySQL runs on this server.
 
 services:
   db:
     image: postgres:15
     container_name: metabase-postgres
     restart: unless-stopped
-    network_mode: "host"
-
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
-
+    ports:
+      - "127.0.0.1:5432:5432"
     volumes:
       - metabase-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   metabase:
-    image: chandu8686/techouts-oss:${METABASE_IMAGE_TAG}
+    image: ${METABASE_IMAGE}
     container_name: metabase-app
     restart: unless-stopped
-    network_mode: "host"
-
     depends_on:
-      - db
-
+      db:
+        condition: service_healthy   # Metabase must not start before the DB is ready
     environment:
       MB_DB_TYPE: ${MB_DB_TYPE}
       MB_DB_DBNAME: ${POSTGRES_DB}
@@ -31,7 +35,16 @@ services:
       MB_DB_PORT: ${MB_DB_PORT}
       MB_DB_USER: ${POSTGRES_USER}
       MB_DB_PASS: ${POSTGRES_PASSWORD}
-
+      MB_SITE_URL: ${MB_SITE_URL}
+      JAVA_TIMEZONE: ${JAVA_TIMEZONE}
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
     volumes:
       - metabase-plugins:/plugins
 

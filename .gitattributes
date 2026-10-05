@@ -1,0 +1,6 @@
+# Keep binary artefacts byte-exact. Without this, line-ending conversion
+# corrupts pg_dump archives: the dump in this repo had 42,855 stray \r bytes
+# inserted, which makes pg_restore segfault.
+*.dump binary
+*.sql  text eol=lf
+*.sh   text eol=lf
